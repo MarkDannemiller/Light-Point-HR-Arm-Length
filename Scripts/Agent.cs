@@ -11,7 +11,7 @@ public class Agent : MonoBehaviour
     public string csvFile;
 
     public GameObject lightPointObj;
-    public static GameObject rightShoudler { get; private set; }
+    public static GameObject rightShoulder { get; private set; }
 
     private int rows; //should be number in excel file - 2
 
@@ -22,7 +22,7 @@ public class Agent : MonoBehaviour
     {
         print("AGENT set point size to " + SimulationManager.pointSize);
         pointSize = SimulationManager.pointSize; //set size to size specified from main menu
-        rightShoudler = null;
+        rightShoulder = null;
     }
 
     // Start is called before the first frame update
@@ -76,12 +76,7 @@ public class Agent : MonoBehaviour
             if (p == "Right_Sho")
             {
                 print("Right shoulder found at index: " + i);
-                rightShoudler = newObj;
-
-                //get rid of shoulder object if performing a lower body condition
-                if(SimulationManager.getInstance().CurrentTrial().condition != Trial.Condition.UpperBody ||
-                   SimulationManager.getInstance().CurrentTrial().condition != Trial.Condition.FullBody)
-                rightShoudler.SetActive(false);
+                rightShoulder = newObj;
             }
         }
 

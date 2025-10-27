@@ -53,9 +53,8 @@ public class DebugView : MonoBehaviour
             }
             light_point_data.text = point_data;
 
-            exp_type.text = (SimulationManager.getInstance().CurrentTrial().motion ? "Motion Present, " : "Motion Absent, ") +
-                            (SimulationManager.getInstance().CurrentTrial().actor ? "Tall Actor, " : "Short Actor, ") +
-                            (SimulationManager.getInstance().CurrentTrial().condition.ToString()); //23-0629 MODIFIED FROM DISSERTATION SOFTWARE
+            exp_type.text = (SimulationManager.getInstance().CurrentTrial().actorHeight == Trial.ActorHeight.Tall ? "Tall Actor, " : "Short Actor, ") +
+                            (SimulationManager.getInstance().CurrentTrial().armLength == Trial.ArmLength.Long ? "Long Arm" : "Short Arm");
             exp_index.text = "<b>Exp Index:</b> " + SimulationManager.getInstance().trialIndex.ToString();
 
             string range_data = "<b>Range: </b>";
@@ -66,7 +65,7 @@ public class DebugView : MonoBehaviour
             exp_start_dist.text = "<b>Starting Distance:</b> " + SimulationManager.getInstance().CurrentTrial().startingDist.ToString();
 
             //DistGuess sceneHeight = FindObjectOfType<DistGuess>();
-            reach_calculation.text = "<b>Reach Calculation:</b>" + dist_guess.transform.position.z + " - " + Agent.rightShoudler.transform.position.z + " = " + dist_guess.getGuess();
+            reach_calculation.text = "<b>Reach Calculation:</b>" + dist_guess.transform.position.z + " - " + Agent.rightShoulder.transform.position.z + " = " + dist_guess.getGuess();
 
             exp_reach_answer.text = "<b>Horizontal Reach Actual:</b>" + SimulationManager.getInstance().CurrentTrial().getReachDistance().ToString();
 

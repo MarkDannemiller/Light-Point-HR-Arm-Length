@@ -60,8 +60,8 @@ public class DistGuess : MonoBehaviour
         {
 
             //23-1211 TRIALS NOW STORE THEIR LIMITS
-            float max = SimulationManager.getInstance().CurrentTrial().upperLimit;
-            float min = SimulationManager.getInstance().CurrentTrial().lowerLimit;
+            float max = SimulationManager.getInstance().CurrentTrial().farStart;
+            float min = SimulationManager.getInstance().CurrentTrial().closeStart;
             GetComponent<MeshRenderer>().enabled = true;
 
             //24-0319 SWITCH TO AUTOMATICALLY MOVING OBJECT AND ALLOW USER MOVMENT UPON KEY PRESS
@@ -157,6 +157,6 @@ public class DistGuess : MonoBehaviour
     {
         //print("Agent Right Shoulder: " + Agent.rightShoudler.transform.position.z);
         //print("HeightGuess Position: " + transform.position.z);
-        return transform.position.z - Agent.rightShoudler.transform.position.z;
+        return transform.position.z - Agent.rightShoulder.transform.position.z;
     }
 }

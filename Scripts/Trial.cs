@@ -5,113 +5,96 @@ using UnityEngine;
 
 public class Trial
 {
-    //Change these paths if default file system architecture ever changes
-    string motionPresentPath = "MP\\";
-    string motionAbsentPath = "MA\\";
+    // Condition Setup
+    public enum ActorHeight { Short, Tall };
+    public enum ArmLength { Short, Long };
+    //IN THE 2D ARRAYS BELOW, THESE ENUM VALUES SHOULD CORRESPOND TO HOW THE DATA IS ENTERED
+    public enum Range { Close, Far }; //Close should be first array, Far should be second array
+    public enum RangeValue { LIMIT_LOW, LIMIT_HIGH, CLOSE_START, FAR_START, OBJ_Y, OBJ_X }; //elements in arrays should follow this order below:
 
-    string shortActorPath = "Short\\";
-    string tallActorPath = "Tall\\";
+    // Location of Ranges and Values in Space:
+    // Low Range: { (Limit Low)   (Close Start)  (Far Start)  (Limit High) }    High Range: { (Limit Low)  (Close Start)  (Far Start)  (Limit High) }
+    // 24-0403 LIMITS ARE NO LONGER EXTENDED FROM FAR AND CLOSE START POSITIONS
+                                                               //  8 ft                        3 ft
+                                                               //  LIMIT LOW     LIMIT HIGH    CLOSE START  FAR START     OBJ Y       OBJ Z
+    private static readonly float[,] shortActorShortArmsVals = { { -689.4205f,   1748.9795f,   72.5795f,    986.9795f,    1396.14f,   281.047f },   // Range.Close
+                                                                 { -502.4395f,   1935.9605f,   259.5605f,   1173.9605f,   1396.14f,   281.047f } }; // Range.Far
+    private static readonly float[,] tallActorShortArmsVals =  { { -647.5325f,   1790.8675f,   114.4675f,   1028.8675f,   1554.92f,   264.19f  },   // Range.Close
+                                                                 { -445.7675f,   1992.6325f,   316.2325f,   1230.6325f,   1554.92f,   264.19f  } }; // Range.Far
+    private static readonly float[,] shortActorLongArmsVals =  { { -614.9605f,   1823.4395f,   147.0395f,   1061.4395f,   1396.14f,   281.047f },   // Range.Close
+                                                                 { -401.6995f,   2036.7005f,   360.3005f,   1274.7005f,   1396.14f,   281.047f } }; // Range.Far
+    private static readonly float[,] tallActorLongArmsVals =   { { -573.0725f,   1865.3275f,   188.9275f,   1103.3275f,   1554.92f,   264.19f  },   // Range.Close
+                                                                 { -345.0275f,   2093.3725f,   416.9725f,   1331.3725f,   1554.92f,   264.19f  } }; // Range.Far
 
-    /*string fullBodyPath = "1. Full Body\\";
-    string upperBodyPath = "2. Upper Body\\";
-    string lowerBodyPath = "3. Lower Body\\";
-    string anklesPath = "4. Ankles\\";*/
+    // Actual reach distances for error calculations
+    private static float actualReachDistanceShortActorShortArms = 623.27f;
+    private static float actualReachDistanceTallActorShortArms =  672.55f;
+    private static float actualReachDistanceShortActorLongArms =  710.87f;
+    private static float actualReachDistanceTallActorLongArms =   760.15f;
 
-    //Keys for the conditions to get the csv
-    string motionPresentKey = "MP";
-    string motionAbsentKey = "MA";
-    string shortActorKey = "ShortActor";
-    string tallActorKey = "TallActor";
-    string fullBodyKey = "FullBody";
-    string upperBodyKey = "UpperBody";
-    string lowerBodyKey = "LowerBody";
-    string anklesKey = "Ankles";
-    public enum Condition { FullBody, UpperBody, LowerBody, Ankles };
 
-    public bool motion; //present/absent
-    public bool actor; //tall/short
-    public Condition condition;
+    //=========================================================================
+    // Trial Parameters
+    public ActorHeight actorHeight;
+    public ArmLength armLength;
+    public RangeValue start; // far start / close start
+    public Range range;      // far range / close range
 
-    public RangeValue start; //far/close
-    public Range range; //farther/closer
-
-    #region ObjectValues
+    // Object Values
     public float startingDist;
     public float upperLimit;
     public float lowerLimit;
+    public float closeStart;
+    public float farStart;
     public float objY;
     public float objX;
     private float answer;
+    //=========================================================================
 
-    //IN THE 2D ARRAYS BELOW, THESE ENUM VALUES SHOULD CORRESPOND TO HOW THE DATA IS ENTERED
-    //1ST DIMENSION
-    public enum Range { Close, Far }; //Close should be first array, Far should be second array
-    //2ND DIMENSION
-    public enum RangeValue { LIMIT_LOW, LIMIT_HIGH, CLOSE_START, FAR_START, OBJ_Y, OBJ_X }; //elements in arrays should follow this order below:
-
-    //                                                   //  LIMIT LOW      LIMIT HIGH    CLOSE START   FAR START     OBJ Y     OBJ Z
-    //private static readonly float[,] shortActorVals = { { -655.1987991f,  1783.201201f, 106.8012009f, 1021.201201f, 1396.14f, 281.047f }, //CLOSE RANGE: limit low, limit high, close start, far start, obj Y, obj Z
-    //                                                    { -456.1395517f,  1982.260448f, 305.8604483f, 1220.260448f, 1396.14f, 281.047f } }; //FAR RANGE
-    //private static readonly float[,] tallActorVals = { {  -609.175067f,   1829.224933f, 152.824933f,  1067.224933f, 1554.92f, 264.19f }, 
-    //                                                   {  -393.8721494f,  2044.527851f, 368.1278506f, 1282.527851f, 1554.92f, 264.19f } }; //obj y and z should be same for ranges
-
-    //24-0403 LIMITS ARE NO LONGER EXTENDED FROM FAR AND CLOSE START POSITIONS
-                                                       //  LIMIT LOW     LIMIT HIGH    CLOSE START   FAR START     OBJ Y     OBJ Z
-    private static readonly float[,] shortActorVals = { { 106.8012009f,  1021.201201f, 106.8012009f, 1021.201201f, 1396.14f, 281.047f }, //CLOSE RANGE: limit low, limit high, close start, far start, obj Y, obj Z
-                                                        { 305.8604483f,  1220.260448f, 305.8604483f, 1220.260448f, 1396.14f, 281.047f } }; //FAR RANGE
-    private static readonly float[,] tallActorVals = { {  152.824933f,   1067.224933f, 152.824933f,  1067.224933f, 1554.92f, 264.19f },
-                                                       {  368.1278506f,  1282.527851f, 368.1278506f, 1282.527851f, 1554.92f, 264.19f } }; //obj y and z should be same for ranges
-
-
-    private static float actualReachDistanceSA = 663.53f;
-    private static float actualReachDistanceTA = 717.6763918f;
-
-    #endregion
-
-    public Trial(bool _motion, bool _actor, Condition _condition, RangeValue _start, Range _range)
+    public Trial(ActorHeight _height, ArmLength _armLength, RangeValue _start, Range _range)
     {
-        motion = _motion;
-        actor = _actor;
+        actorHeight = _height;
+        armLength = _armLength;
         start = _start;
         range = _range;
-        condition = _condition;
-        answer = 0;
+        answer = 0;  // Don't care
 
         //remove below code if extreme limits of range values are acceptable starting locations
         if (start != RangeValue.CLOSE_START && start != RangeValue.FAR_START) {
             throw new System.Exception("Start value is not a valid RangeValue for starting distance!");
         }
 
-        //collect object values for this trial based on lists above
-        startingDist = actor ? tallActorVals[((int)range), (int)start] : shortActorVals[((int)range), (int)start];
-        lowerLimit = actor ? tallActorVals[(int)range, (int)RangeValue.LIMIT_LOW] : shortActorVals[(int)range, (int)RangeValue.LIMIT_LOW];
-        upperLimit = actor ? tallActorVals[(int)range, (int)RangeValue.LIMIT_HIGH] : shortActorVals[(int)range, (int)RangeValue.LIMIT_HIGH];
+        float[,] arr; // Array of values for the current trial
 
-        objY = actor ? tallActorVals[(int)range, (int)RangeValue.OBJ_Y] : shortActorVals[(int)range, (int)RangeValue.OBJ_Y];
-        objX = actor ? tallActorVals[(int)range, (int)RangeValue.OBJ_X] : shortActorVals[(int)range, (int)RangeValue.OBJ_X];
+        // Select the appropriate array based on actor height and arm length
+        if (armLength == ArmLength.Short) {
+            arr = actorHeight == ActorHeight.Short ? shortActorShortArmsVals : tallActorShortArmsVals;
+        } else {
+            arr = actorHeight == ActorHeight.Short ? shortActorLongArmsVals : tallActorLongArmsVals;
+        }
+
+        //collect object values for this trial based on lists above
+        startingDist = arr[(int)range, (int)start];
+        lowerLimit =   arr[(int)range, (int)RangeValue.LIMIT_LOW];
+        upperLimit =   arr[(int)range, (int)RangeValue.LIMIT_HIGH];
+        closeStart =   arr[(int)range, (int)RangeValue.CLOSE_START];
+        farStart =     arr[(int)range, (int)RangeValue.FAR_START];
+
+        objY = arr[(int)range, (int)RangeValue.OBJ_Y];
+        objX = arr[(int)range, (int)RangeValue.OBJ_X];
     }
 
     public string getFilePath()
     {
-        //construct the file path based on architecture provided by Researchers
-        string path = "PL Display Files\\PL Horizontal Reach Actor Files\\Final Files\\";
-        path += actor ? tallActorPath : shortActorPath;
-        path += motion ? motionPresentPath : motionAbsentPath;
-        /*path += condition == Condition.FullBody ? fullBodyPath :
-                condition == Condition.UpperBody ? upperBodyPath :
-                condition == Condition.LowerBody ? lowerBodyPath :
-                condition == Condition.Ankles ? anklesPath : fullBodyPath; //default*/
+        // Construct the file path based on path and file name architecture provided by Researchers
+        string path = "PL Display Files\\actor_files\\";
 
-        //construct the csv based on architecture provided by Researchers
-        string csv_file = (motion ? motionPresentKey : motionAbsentKey) + "_";
-        csv_file += condition == Condition.FullBody ? fullBodyKey :
-                condition == Condition.UpperBody ? upperBodyKey :
-                condition == Condition.LowerBody ? lowerBodyKey :
-                condition == Condition.Ankles ? anklesKey : fullBodyKey; //default
-        csv_file += "_" + (actor ? tallActorKey : shortActorKey) + ".csv";
-
-        //throw new System.Exception("Unimplemented 'getFilePath()'");
-        return path + csv_file;
+        string actor_str = actorHeight == ActorHeight.Short ? "ShortActor":
+                           actorHeight == ActorHeight.Tall  ? "TallActor" : "Invalid";
+        string arm_str =   armLength   == ArmLength.Long    ? "LongArms"  :
+                           armLength   == ArmLength.Short   ? "ShortArms" : "Invalid";
+        path += "New_MA_Fullbody_" + actor_str + '_' + arm_str + "_25-0910.csv";
+        return path;
     }
 
     public void setAnswer(float a)
@@ -126,6 +109,10 @@ public class Trial
 
     public float getReachDistance()
     {
-        return actor ? actualReachDistanceTA : actualReachDistanceSA; //actor==true means tall actor
+        if (armLength == ArmLength.Short) {
+            return actorHeight == ActorHeight.Short ? actualReachDistanceShortActorShortArms : actualReachDistanceTallActorShortArms;
+        } else {
+            return actorHeight == ActorHeight.Short ? actualReachDistanceShortActorLongArms : actualReachDistanceTallActorLongArms;
+        }
     }
 }

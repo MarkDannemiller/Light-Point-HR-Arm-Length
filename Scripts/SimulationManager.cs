@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Camera = UnityEngine.Camera;
+// using UnityEditor.PackageManager;
 //using SimpleFileBrowser;
 
 public class SimulationManager : MonoBehaviour
@@ -14,7 +15,7 @@ public class SimulationManager : MonoBehaviour
     public string partID; //participant id as defined by experimenter
     public string savePath; //save path to store .csv file set by experimenter
     public static string resourcePath; //path leading to the resources
-    public static string workbookPath = "Resources\\PL HR Arm Length Program Output.xlsx"; //resource path with workbook extention
+    public static string workbookPath = "Resources\\PL-HR-Arm Length Program Output.xlsx"; //resource path with workbook extention
     //public static string workbookPath = "PL Test Results.xlsx"; //resource path with workbook extention
     public static TextAsset pathStoreFile; //text asset to store save path between sessions
     public static TextAsset savedSettings; //23-1226 ADDED TO SAVE CAM DIST AND POINT SIZE (WILL BE EXPANDED FOR FUTURE SAVED SETTINGS)
@@ -28,23 +29,10 @@ public class SimulationManager : MonoBehaviour
     public List<scene> loadOrder; //order of loading for entire experiment.  To be set in start menu
     public int sceneIndex; //index of current scene in our load order
 
-    //enum for all types of trial "set" types
-    //NOTE: to add a new set type, also update the dropdown in the "Start" scene and the setMovingSetByDropDown() method
-    //public enum TrialType { Standing, SquattingDemo, FlutterDemo, TwistingDemo }
-    //all file paths for each set type.  NOTE: update this when adding a new set and update getPathOfMoving() method
-    //public string[] filepaths = { "PL Program Files/Just Standing Actor.csv", "PL Program Files/Squatting Demo.csv", "PL Program Files/Flutter Demo.csv", "PL Program Files/Twisting Demo.csv" };
-
-    //define actor parameter for trial as common names
-    const bool TALL_ACTOR = true;
-    const bool SHORT_ACTOR = false;
-
-    public Trial.Condition selected_condition;
-    public bool selected_motion; //motion present or absent
-
     public List<Trial> trialOrder;
     public int trialIndex;
 
-    public static SimulationManager instance; //only initialize one of this class throughout whole program
+    public static SimulationManager instance; //Singleton: only initialize one of this class throughout whole program
     public bool debug_mode;
 
     public float timer;
@@ -65,19 +53,19 @@ public class SimulationManager : MonoBehaviour
     public XLWorkbook Workbook;
     public IXLWorksheet MasterWorksheet;
     int NumberOfLastRowMaster;
-    int NumberOfLastRowSeparated;
 
-    int MP_COL = 1;
-    int MA_COL = 77;
-    int FULL_BODY_COL = 1;
-    int UPPER_BODY_COL = 20;
-    int LOWER_BODY_COL = 39;
-    int ANKLES_COL = 40;
+    // int MP_COL = 1;
+    // int MA_COL = 77;
+    // int FULL_BODY_COL = 1;
+    // int UPPER_BODY_COL = 20;
+    // int LOWER_BODY_COL = 39;
+    // int ANKLES_COL = 40;
 
     private bool instruction_text_second_phase = false; //23-1213 ADDED SO THAT DURING INSTRUCTION SCREEN THE FIRST CTRL+ENTER WILL MAKE TEXT APPEAR
     private GameObject instruction_text_low;
     private static GameObject trial_continue;
     private static float march_time = 11; //24-0201 AMOUNT OF TIME DURING HORIZONTAL REACH FOR MOVING TRIAL TO COMPLETE MARCH
+    
     public static void setWorkingPath(string path)
     {
         resourcePath = path;
@@ -148,6 +136,7 @@ public class SimulationManager : MonoBehaviour
             UnityEngine.UI.Text text = GameObject.Find("CurrentPathText").GetComponent<UnityEngine.UI.Text>();
             text.text = "Current Path:\n" + resourcePath;
 
+            // 16 Trials for Horizontal Reach Arm Length Study
             loadOrder = new List<scene>() { 
                 scene.Start,
                 scene.Instructions,
@@ -167,16 +156,32 @@ public class SimulationManager : MonoBehaviour
                 scene.Trial,
                 scene.LoadScreen,
                 scene.Trial,
+                scene.LoadScreen,
+                scene.Trial,
+                scene.LoadScreen,
+                scene.Trial,
+                scene.LoadScreen,
+                scene.Trial,
+                scene.LoadScreen,
+                scene.Trial,
+                scene.LoadScreen,
+                scene.Trial,
+                scene.LoadScreen,
+                scene.Trial,
+                scene.LoadScreen,
+                scene.LoadScreen,
+                scene.Trial,
+                scene.Trial,
                 scene.End };
         }
         else if(currentScene == scene.Trial)
         {
             print("find text here");
             trial_continue = GameObject.Find("ContinuePrompt");
-            if(getInstance().CurrentTrial().motion)
-            {
-                trial_continue.SetActive(false);
-            }
+            //if(getInstance().CurrentTrial().motion)
+            //{
+            //    trial_continue.SetActive(false);
+            //}
         }
 
         Camera proctor_cam = GameObject.Find("Proctor Camera").GetComponent<Camera>();
@@ -369,20 +374,34 @@ public class SimulationManager : MonoBehaviour
         print("Setting up trials...");
         trialOrder = new List<Trial>();
 
-        setConditionByDropdown(); //set initial value of our working set from the dropdown
+        // setConditionByDropdown(); //set initial value of our working set from the dropdown
 
-        Trial farthestFarStartTallTrial = new Trial(selected_motion, TALL_ACTOR, selected_condition, Trial.RangeValue.FAR_START, Trial.Range.Far);
-        Trial nearestFarStartTallTrial = new Trial(selected_motion, TALL_ACTOR, selected_condition, Trial.RangeValue.FAR_START, Trial.Range.Close);
-        Trial farthestNearStartTallTrial = new Trial(selected_motion, TALL_ACTOR, selected_condition, Trial.RangeValue.CLOSE_START, Trial.Range.Far);
-        Trial nearestNearStartTallTrial = new Trial(selected_motion, TALL_ACTOR, selected_condition, Trial.RangeValue.CLOSE_START, Trial.Range.Close);
+        Trial farRange_farStart_tallActor_shortArms = new Trial(Trial.ActorHeight.Tall, Trial.ArmLength.Short, Trial.RangeValue.FAR_START, Trial.Range.Far);
+        Trial farRange_farStart_tallActor_longArms = new Trial(Trial.ActorHeight.Tall, Trial.ArmLength.Long, Trial.RangeValue.FAR_START, Trial.Range.Far);
+        Trial farRange_farStart_shortActor_shortArms = new Trial(Trial.ActorHeight.Short, Trial.ArmLength.Short, Trial.RangeValue.FAR_START, Trial.Range.Far);
+        Trial farRange_farStart_shortActor_longArms = new Trial(Trial.ActorHeight.Short, Trial.ArmLength.Long, Trial.RangeValue.FAR_START, Trial.Range.Far);
+        
+        Trial farRange_closeStart_tallActor_shortArms = new Trial(Trial.ActorHeight.Tall, Trial.ArmLength.Short, Trial.RangeValue.CLOSE_START, Trial.Range.Far);
+        Trial farRange_closeStart_tallActor_longArms = new Trial(Trial.ActorHeight.Tall, Trial.ArmLength.Long, Trial.RangeValue.CLOSE_START, Trial.Range.Far);    
+        Trial farRange_closeStart_shortActor_shortArms = new Trial(Trial.ActorHeight.Short, Trial.ArmLength.Short, Trial.RangeValue.CLOSE_START, Trial.Range.Far);
+        Trial farRange_closeStart_shortActor_longArms = new Trial(Trial.ActorHeight.Short, Trial.ArmLength.Long, Trial.RangeValue.CLOSE_START, Trial.Range.Far);
 
-        Trial farthestFarStartShortTrial = new Trial(selected_motion, SHORT_ACTOR, selected_condition, Trial.RangeValue.FAR_START, Trial.Range.Far);
-        Trial nearestFarStartShortTrial = new Trial(selected_motion, SHORT_ACTOR, selected_condition, Trial.RangeValue.FAR_START, Trial.Range.Close);
-        Trial farthestNearStartShortTrial = new Trial(selected_motion, SHORT_ACTOR, selected_condition, Trial.RangeValue.CLOSE_START, Trial.Range.Far);
-        Trial nearestNearStartShortTrial = new Trial(selected_motion, SHORT_ACTOR, selected_condition, Trial.RangeValue.CLOSE_START, Trial.Range.Close);
 
-        trialOrder = new List<Trial> { farthestFarStartTallTrial, nearestFarStartTallTrial, farthestNearStartTallTrial, nearestNearStartTallTrial,
-                                       farthestFarStartShortTrial, nearestFarStartShortTrial, farthestNearStartShortTrial, nearestNearStartShortTrial };
+        Trial closeRange_farStart_tallActor_shortArms = new Trial(Trial.ActorHeight.Tall, Trial.ArmLength.Short, Trial.RangeValue.FAR_START, Trial.Range.Close);
+        Trial closeRange_farStart_tallActor_longArms = new Trial(Trial.ActorHeight.Tall, Trial.ArmLength.Long, Trial.RangeValue.FAR_START, Trial.Range.Close);
+        Trial closeRange_farStart_shortActor_shortArms = new Trial(Trial.ActorHeight.Short, Trial.ArmLength.Short, Trial.RangeValue.FAR_START, Trial.Range.Close);
+        Trial closeRange_farStart_shortActor_longArms = new Trial(Trial.ActorHeight.Short, Trial.ArmLength.Long, Trial.RangeValue.FAR_START, Trial.Range.Close);
+
+        Trial closeRange_closeStart_tallActor_shortArms = new Trial(Trial.ActorHeight.Tall, Trial.ArmLength.Short, Trial.RangeValue.CLOSE_START, Trial.Range.Close);
+        Trial closeRange_closeStart_tallActor_longArms = new Trial(Trial.ActorHeight.Tall, Trial.ArmLength.Long, Trial.RangeValue.CLOSE_START, Trial.Range.Close);
+        Trial closeRange_closeStart_shortActor_shortArms = new Trial(Trial.ActorHeight.Short, Trial.ArmLength.Short, Trial.RangeValue.CLOSE_START, Trial.Range.Close);
+        Trial closeRange_closeStart_shortActor_longArms = new Trial(Trial.ActorHeight.Short, Trial.ArmLength.Long, Trial.RangeValue.CLOSE_START, Trial.Range.Close);
+
+        trialOrder = new List<Trial> { farRange_farStart_tallActor_shortArms, farRange_farStart_tallActor_longArms, farRange_farStart_shortActor_shortArms, farRange_farStart_shortActor_longArms,
+                                       farRange_closeStart_tallActor_shortArms, farRange_closeStart_tallActor_longArms, farRange_closeStart_shortActor_shortArms, farRange_closeStart_shortActor_longArms,
+                                       closeRange_farStart_tallActor_shortArms, closeRange_farStart_tallActor_longArms, closeRange_farStart_shortActor_shortArms, closeRange_farStart_shortActor_longArms,
+                                       closeRange_closeStart_tallActor_shortArms, closeRange_closeStart_tallActor_longArms, closeRange_closeStart_shortActor_shortArms, closeRange_closeStart_shortActor_longArms };
+
         trialOrder = RandomizeList(trialOrder);
 
         try
@@ -392,10 +411,6 @@ public class SimulationManager : MonoBehaviour
             Workbook = new XLWorkbook(resourcePath + workbookPath);
             MasterWorksheet = Workbook.Worksheet("Master Sheet"); //23-0630 MODIFIED TO MULTIPLE SHEETS
             NumberOfLastRowMaster = MasterWorksheet.LastRowUsed().RowNumber(); //23-0630 MODIFIED TO MULTIPLE SHEETS
-
-            //23-0630 MODIFIED TO MULTIPLE SHEETS
-            //23-1210 Changed to just 1 Number of Last Rows
-            NumberOfLastRowSeparated = getSeparatedWorkbook().LastRowUsed().RowNumber();
         }
         catch
         {
@@ -522,69 +537,10 @@ public class SimulationManager : MonoBehaviour
         }
     }
 
-    //NOT RELEVANT FOR THIS EXPERIMENT
-    /*public string getFilePathOfMoving()
-    {
-        if (movingType == TrialType.Standing)
-            return filepaths[0];
-        else if (movingType == TrialType.SquattingDemo)
-            return filepaths[1];
-        else if (movingType == TrialType.FlutterDemo)
-            return filepaths[2];
-        else if (movingType == TrialType.TwistingDemo)
-            return filepaths[3];
-        else
-            return filepaths[0]; //else return standing
-    }*/
-
     public void setPartIDByText()
     {
         UnityEngine.UI.InputField field = GameObject.Find("ParticipantIDField").GetComponent<UnityEngine.UI.InputField>();
         partID = field.text;
-    }
-
-    public void setConditionByDropdown()
-    {
-        UnityEngine.UI.Dropdown drop = FindObjectOfType<UnityEngine.UI.Dropdown>(); //should only be ONE DROPDOWN object
-        switch(drop.value)
-        {
-            case 0:
-                selected_condition = Trial.Condition.FullBody;
-                selected_motion = true;
-                break;
-            case 1:
-                selected_condition = Trial.Condition.UpperBody;
-                selected_motion = true;
-                break;
-            case 2:
-                selected_condition = Trial.Condition.LowerBody;
-                selected_motion = true;
-                break;
-            case 3:
-                selected_condition = Trial.Condition.Ankles;
-                selected_motion = true;
-                break;
-            case 4:
-                selected_condition = Trial.Condition.FullBody;
-                selected_motion = false;
-                break;
-            case 5:
-                selected_condition = Trial.Condition.UpperBody;
-                selected_motion = false;
-                break;
-            case 6:
-                selected_condition = Trial.Condition.LowerBody;
-                selected_motion = false;
-                break;
-            case 7:
-                selected_condition = Trial.Condition.Ankles;
-                selected_motion = false;
-                break;
-            default:
-                print("Condition Dropdown unrecognized!");
-                selected_condition = Trial.Condition.FullBody;
-                break;
-        }
     }
 
     //23-0629 ADDED FROM DISSERTATION PROJECT TO IMPLEMENT DEBUG MODE
@@ -635,12 +591,6 @@ public class SimulationManager : MonoBehaviour
                 print("Could not export Spreadsheet!!!");
             }
         }
-        //Deprecated because this method now just exports the excel sheet.  The working path is set for the program.
-        /*//initialize edit of excel workbook
-        Workbook = new XLWorkbook(savePath + "/PL Test Results.xlsx");
-        //Workbook = new XLWorkbook(savePath + "/output.xlsx");
-        Worksheet = Workbook.Worksheet("Master Sheet");
-        NumberOfLastRow = Worksheet.LastRowUsed().RowNumber();*/
     }
 
     /// <summary>
@@ -665,20 +615,6 @@ public class SimulationManager : MonoBehaviour
         CellForNewData.FormulaA1 = FORMULA;
     }
 
-    public IXLWorksheet getSeparatedWorkbook()
-    {
-        //construct current workbook name based on condition
-        string workbook = selected_motion ? "MP_" : "MA_";
-        workbook += selected_condition == Trial.Condition.FullBody ? "FullBody" :
-                    selected_condition == Trial.Condition.UpperBody ? "UpperBody" :
-                    selected_condition == Trial.Condition.LowerBody ? "LowerBody" :
-                    selected_condition == Trial.Condition.Ankles ? "AnklesOnly" : "FullBody"; //default
-        workbook += "_Data_Separated";
-
-        print("Workbook Chosen: " + workbook);
-        return Workbook.Worksheet(workbook);
-    }
-
     public GameObject save_canvas;
 
     //save all participant answers to a csv
@@ -686,169 +622,42 @@ public class SimulationManager : MonoBehaviour
     {
         save_canvas.SetActive(true);
         print("Starting workbook save...");
-        //StartCoroutine("saveCoroutine");
 
         try
         {
-            //print(setOrder.Count);
-
-            int cNum;
-
-
-            IXLWorksheet SeparatedWorksheet = getSeparatedWorkbook();
-
-            cNum = 1; //23-0630 MODIFIED TO MULTIPLE SHEETS
-            int c = cNum;
-            IXLCell CellForNewData = SeparatedWorksheet.Cell(NumberOfLastRowSeparated + 1, c);
-            CellForNewData.SetValue(partID);
-            //print(CellForNewData.GetValue<string>());
-
-            //DATA IN SEPARATED SPREADSHEET IS SPLIT BETWEEN SMALL AND TALL ACTORS
-            List<Trial> SATrialOrder = new List<Trial>();
-            List<Trial> TATrialOrder = new List<Trial>();
-            List<int> SAIndeces = new List<int>();
-            List<int> TAIndeces = new List<int>();
-
-            //THUS, WE NEED TO SPLIT THE DATA INTO THE TWO GROUPS AND KEEP TRACK OF THE INDECES THAT EACH TRIAL WAS FOUND AT
-            for (int i = 0; i < trialOrder.Count; i++)
-            {
-                Trial trial = trialOrder[i];
-                //actor==true means Tall Actor
-                if (trial.actor)
-                {
-                    TATrialOrder.Add(trial);
-                    TAIndeces.Add(i);
-                }
-                else
-                {
-                    SATrialOrder.Add(trial);
-                    SAIndeces.Add(i);
-                }
-            }
-
-
-            int trialOrderNum = 0;
-
-            for (int i = 0; i < trialOrder.Count; i++)
-            {
-                Trial t = trialOrder[i];
-
-                if (i < SATrialOrder.Count)
-                {
-                    trialOrderNum = SAIndeces[i]; //collect index of this trial in the Short Actor group
-                }
-                else
-                {
-                    //SHOULD THROW ERROR IF SOMEHOW THERE ARE TOO MANY TRIALS IN TRIAL ORDER
-                    if (i - SATrialOrder.Count >= TAIndeces.Count)
-                    {
-                        print("Trials in the Trial Order exceeded allotted amount of indeces in Tall Actor Group, " + (i - SATrialOrder.Count) + ">" + (TAIndeces.Count - 1));
-                        break;
-                        //throw new System.IndexOutOfRangeException("Trials in the Trial Order exceeded allotted amount of indeces in Tall Actor Group");
-                    }
-
-                    trialOrderNum = TAIndeces[i - SATrialOrder.Count]; //collect index of this trial in the Tall Actor group (shift by short actor count)
-                }
-
-                //When passing over from SA to TA, c needs to increment to pass over gap in spreadsheet
-                if (i == SATrialOrder.Count)
-                    c += 3;
-
-                //NAME
-                c++;
-                CellForNewData = SeparatedWorksheet.Cell(NumberOfLastRowSeparated + 1, c);
-                string Trial_Type = "";
-                Trial_Type += t.range == Trial.Range.Far ? "farther range " : "closer range ";
-                Trial_Type += t.start == Trial.RangeValue.FAR_START ? "far start" : "close start";
-                CellForNewData.SetValue(Trial_Type);
-
-                //TRIAL ORDER NUMBER
-                c++;
-                CellForNewData = SeparatedWorksheet.Cell(NumberOfLastRowSeparated + 1, c);
-                CellForNewData.SetValue(trialOrderNum + 1);
-
-                //DISTANCE
-                c++;
-                CellForNewData = SeparatedWorksheet.Cell(NumberOfLastRowSeparated + 1, c);
-                float Object_Distance = t.getAnswer();
-                CellForNewData.SetValue(Object_Distance);
-                //gets the cell name of the height cell and adds it to the list for calculating average
-                string distCellName = CellForNewData.Address.ToString();
-
-                //DIFFERENCE SCORE
-                c++;
-                CellForNewData = SeparatedWorksheet.Cell(NumberOfLastRowSeparated + 1, c);
-                string Difference_Score = "=" + distCellName + "-" + t.getReachDistance().ToString();
-                CellForNewData.FormulaA1 = (Difference_Score);
-                //gets the cell name of the difference score cell and adds it to the list for calculating average
-                string diffScoreCell = CellForNewData.Address.ToString();
-
-                //DIFFERENCE RATIO
-                c++;
-                CellForNewData = SeparatedWorksheet.Cell(NumberOfLastRowSeparated + 1, c);
-                string Difference_Ratio = "=" + distCellName + "/" + t.getReachDistance().ToString();
-                CellForNewData.FormulaA1 = (Difference_Ratio);
-                //gets the cell name of the difference ratio cell and adds it to the list for calculating average
-                string diffRatioCell = CellForNewData.Address.ToString();
-
-                //ABSOLUTE DIFFERENCE SCORE
-                c++;
-                CellForNewData = SeparatedWorksheet.Cell(NumberOfLastRowSeparated + 1, c);
-                string Absolute_Difference_Score = "=ABS(" + distCellName + "-" + t.getReachDistance().ToString() + ")";
-                CellForNewData.FormulaA1 = (Absolute_Difference_Score);
-                //gets the cell name of the absolute difference score cell and adds it to the list for calculating average
-                string absDiffScoreCell = CellForNewData.Address.ToString();
-
-                //ABSOLUTE DIFFERENCE RATIO
-                c++;
-                CellForNewData = SeparatedWorksheet.Cell(NumberOfLastRowSeparated + 1, c);
-                string Absolute_Difference_Ratio = "=ABS((" + diffRatioCell + ")- 1)";
-                CellForNewData.FormulaA1 = (Absolute_Difference_Ratio);
-                //gets the cell name of the absolute difference ratio cell and adds it to the list for calculating average
-                string absDiffRatioCell = CellForNewData.Address.ToString();
-
-            }
-
-            //WRITE TO MASTER SHEET
-            cNum = selected_motion ? MP_COL : MA_COL; //IMPLEMENT FUNCTION TO MOVE CNUM BASED ON SEGMENTS OF MASTER SHEET
-            cNum += selected_condition == Trial.Condition.FullBody ? FULL_BODY_COL :
-                    selected_condition == Trial.Condition.UpperBody ? UPPER_BODY_COL :
-                    selected_condition == Trial.Condition.LowerBody ? LOWER_BODY_COL :
-                    selected_condition == Trial.Condition.Ankles ? ANKLES_COL : FULL_BODY_COL;
-            cNum--; //decrement once as result will be one over
-            c = cNum;
-            CellForNewData = MasterWorksheet.Cell(NumberOfLastRowMaster + 1, c);
+            //Write to Master Sheet
+            int c = 1;
+            IXLCell CellForNewData = MasterWorksheet.Cell(NumberOfLastRowMaster + 1, c);
             CellForNewData.SetValue(partID);
 
             //SAVE TO MASTER SHEET
             foreach (Trial t in trialOrder)
             {
-                //NAME
+                //Trial_Name
                 c++;
                 CellForNewData = MasterWorksheet.Cell(NumberOfLastRowMaster + 1, c);
                 string Trial_Type = "";
-                //Trial_Type += t.condition.ToString();
-                Trial_Type += t.actor ? " Tall Actor " : " Short Actor ";
-                Trial_Type += t.range == Trial.Range.Far ? "farther range " : "closer range ";
-                Trial_Type += t.start == Trial.RangeValue.FAR_START ? "far start" : "close start";
+                Trial_Type += t.actorHeight == Trial.ActorHeight.Tall ? "Tall Actor�" : "Short Actor�";
+                Trial_Type += t.armLength == Trial.ArmLength.Long ? "Long Arms�" : "Short Arms�";
+                Trial_Type += t.range == Trial.Range.Far ? "Farther Range�" : "Closer Range�";
+                Trial_Type += t.start == Trial.RangeValue.FAR_START ? "Far Start" : "Close Start";
                 CellForNewData.SetValue(Trial_Type);
 
-                //DISTANCE
+                //Obj_Dist_Guess
                 c++;
                 CellForNewData = MasterWorksheet.Cell(NumberOfLastRowMaster + 1, c);
                 float Object_Distance = t.getAnswer();
                 CellForNewData.SetValue(Object_Distance);
-                //gets the cell name of the height cell and adds it to the list for calculating average
-                string distCellName = CellForNewData.Address.ToString();
             }
 
             Workbook.Save();
             print("Workbook save complete!");
             save_canvas.SetActive(false);
         }
-        catch
+        catch(System.Exception ex)
         {
             print("Error: Save Failed!");
+            print("Full Exception: " + ex.ToString());
             save_canvas.SetActive(false);
         }
     }

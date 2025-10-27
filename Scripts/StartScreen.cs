@@ -26,10 +26,6 @@ public class StartScreen : MonoBehaviour
         SimulationManager.getInstance().setPartIDByText();
     }
 
-    public void setMovingSetByDropdown()
-    {
-        SimulationManager.getInstance().setConditionByDropdown();
-    }
 
     public void viewData()
     {

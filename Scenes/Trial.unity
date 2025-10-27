@@ -242,8 +242,6 @@ MonoBehaviour:
   currentScene: 4
   loadOrder: 000000000100000002000000040000000200000004000000020000000400000002000000040000000200000003000000020000000400000002000000040000000200000004000000020000000400000005000000
   sceneIndex: 3
-  selected_condition: 0
-  selected_motion: 0
   trialIndex: 0
   debug_mode: 0
   timer: 0
@@ -984,6 +982,12 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 962514192550155765, guid: b99ba6755ae763747bfa7b1118db4093, type: 3}
+      propertyPath: m_text
+      value: "<b>TEST CONTROLS</b>\n\n<u>SAVE</u>:                              CTRL+
+        S\n<u>GO BACK</u>: \t\t\tCTRL + .\n<u>FORCE CONTINUE</u>:\tCTRL + T + ENTER\n<u>DEBUG
+        MODE</u>: \t\tSHIFT + ALT + D"
+      objectReference: {fileID: 0}
     - target: {fileID: 7777064166101269994, guid: b99ba6755ae763747bfa7b1118db4093, type: 3}
       propertyPath: m_Name
       value: Debug Canvas
